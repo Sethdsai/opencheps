@@ -25,6 +25,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
@@ -54,7 +56,6 @@ jobs:
           mv stockfish/stockfish-android-armv8       libstockfish-arm64.so
           mv stockfish/stockfish-android-armv7-neon  libstockfish-armv7.so
           rm -rf stockfish arm64.tar armv7.tar
-          ls -la
 
       - name: Verify SHA256
         run: |
@@ -66,26 +67,19 @@ jobs:
       - name: Install Stockfish 18 into jniLibs
         run: |
           mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
-          cp sf-cache/libstockfish-arm64.so  app/src/main/jniLibs/arm64-v8a/libstockfish.so
-          cp sf-cache/libstockfish-armv7.so  app/src/main/jniLibs/armeabi-v7a/libstockfish.so
-          ls -la app/src/main/jniLibs/*/
+          cp sf-cache/libstockfish-arm64.so app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          cp sf-cache/libstockfish-armv7.so app/src/main/jniLibs/armeabi-v7a/libstockfish.so
 
       - name: Build debug APK splits
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: List APKs
-        run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \;
+        run: find app/build/outputs/apk -type f -name '*.apk' -print
 
-      - name: Upload arm64 APK
+      - name: Upload all debug APKs
         uses: actions/upload-artifact@v4
         with:
-          name: opencheps-arm64-v8a-debug
-          path: app/build/outputs/apk/debug/*arm64-v8a*.apk
+          name: opencheps-debug-apks
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
-      - name: Upload armv7 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: opencheps-armeabi-v7a-debug
-          path: app/build/outputs/apk/debug/*armeabi-v7a*.apk
-          if-no-files-found: error
+          retention-days: 14
